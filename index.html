@@ -247,7 +247,14 @@
     font-size: 0.8rem;
   }
   /* Topic filter */
-  .topic-bar { max-width: 900px; margin: 0 auto; padding: 1rem 1rem 0.2rem; }
+  .topic-bar { max-width: 900px; margin: 2rem auto 0; padding: 1.2rem 1rem 0.2rem; border-top: 1px solid var(--card); }
+  .topic-heading { font-size: 1rem; font-weight: normal; color: var(--muted); margin-bottom: 0.7rem; letter-spacing: 0.03em; }
+  .filter-strip { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem 1rem;
+    background: var(--card); color: var(--text); font-size: 0.85rem; }
+  .filter-strip[hidden] { display: none; }
+  .filter-strip b { color: var(--gold); }
+  .filter-strip button { background: none; border: 1px solid var(--muted); color: var(--text); padding: 0.3rem 0.8rem; min-height: 32px;
+    border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-family: inherit; }
   .topic-search { display: flex; gap: 0.5rem; }
   .topic-search input {
     flex: 1; min-width: 0; padding: 0.65rem 0.9rem; font-size: 1rem; font-family: inherit;
@@ -337,10 +344,17 @@
       <div class="progress-bar" id="progress-bar" style="width:0%"></div>
     </div>
   </div>
-  <div><button onclick="resetVisited()" style="background:none;border:1px solid var(--muted);color:var(--muted);padding:0.2rem 0.6rem;border-radius:4px;cursor:pointer;font-size:0.75rem;">Reset</button></div>
+  <div><button onclick="resetVisited()" style="background:none;border:1px solid var(--muted);color:var(--muted);padding:0.2rem 0.6rem;border-radius:4px;cursor:pointer;font-size:0.75rem;">Reset</button> <button onclick="jumpToTopics()" style="background:none;border:1px solid var(--muted);color:var(--muted);padding:0.2rem 0.6rem;border-radius:4px;cursor:pointer;font-size:0.75rem;">Topics ↓</button></div>
 </div>
 
+<div class="filter-strip" id="filter-strip" hidden><span id="filter-strip-text"></span><button onclick="jumpToTopics()">List</button><button onclick="clearFilter()">Clear</button></div>
+
+<nav class="year-nav" id="month-nav"></nav>
+
+<main class="calendar-grid" id="calendar"></main>
+
 <section class="topic-bar" id="topic-bar" aria-label="Filter by topic">
+  <h2 class="topic-heading">Find quotes by topic</h2>
   <div class="topic-search">
     <input type="search" id="topic-input" placeholder="Search a topic or word, e.g. leadership, food" aria-label="Search quotes by topic or word" autocomplete="off" enterkeyhint="search">
     <button class="topic-clear" id="topic-clear" onclick="clearFilter()" hidden>Clear</button>
@@ -350,10 +364,6 @@
 </section>
 
 <section class="results" id="results" hidden></section>
-
-<nav class="year-nav" id="month-nav"></nav>
-
-<main class="calendar-grid" id="calendar"></main>
 
 <div class="modal-overlay" id="modal-overlay">
   <div class="modal">
@@ -10467,8 +10477,16 @@ function renderFilterState() {
     const b = document.createElement('b');
     b.textContent = matchList.length + (matchList.length === 1 ? ' day' : ' days');
     const what = [activeTopic, queryText ? '"' + queryText + '"' : null].filter(Boolean).join(' + ');
-    status.append(b, document.createTextNode(matchList.length ? ' match ' + what + '. Matching days are outlined in the calendar below.'
+    status.append(b, document.createTextNode(matchList.length ? ' match ' + what + '. Matching days are outlined in the calendar above.'
       : ' match ' + what + '. Try another word or pick a topic.'));
+  }
+  const strip = document.getElementById('filter-strip'), stripText = document.getElementById('filter-strip-text');
+  strip.hidden = !filterOn();
+  stripText.textContent = '';
+  if (filterOn()) {
+    const sb = document.createElement('b');
+    sb.textContent = [activeTopic, queryText ? '"' + queryText + '"' : null].filter(Boolean).join(' + ');
+    stripText.append(document.createTextNode('Showing '), sb, document.createTextNode(' · ' + matchList.length + (matchList.length === 1 ? ' day' : ' days')));
   }
   const perMonth = new Array(12).fill(0);
   matchList.forEach(d => perMonth[monthDayFromDoy(d)[0]]++);
@@ -10492,6 +10510,8 @@ function applyFilter() {
 }
 
 function setTopic(name) { activeTopic = name; applyFilter(); }
+
+function jumpToTopics() { document.getElementById('topic-bar').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 
 function clearFilter() {
   activeTopic = null; queryText = '';
